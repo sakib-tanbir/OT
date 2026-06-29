@@ -416,8 +416,8 @@ function buildIndividualReportHTML(emp, period, rows) {
     h += '<td class="center">'+row.day+'</td>';
     h += '<td class="center">'+formatTime(row.otFrom)+'</td>';
     h += '<td class="center">'+formatTime(row.otTo)+'</td>';
-    h += '<td class="center">'+(isFri?"":formatTime(row.total))+'</td>';
-    h += '<td class="center">'+(isFri?formatTime(row.total):"")+'</td>';
+    h+='<td class="center">'+(isFri?"":minutesToHHMM(parseTimeToMinutes(row.total)))+'</td>';
+    h+='<td class="center">'+(isFri?minutesToHHMM(parseTimeToMinutes(row.total)):"")+'</td>';
     h += '<td>'+row.remarks+'</td></tr>';
   });
 
