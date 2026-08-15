@@ -4,21 +4,41 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Al Baironi — OT Report Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root {
-    --accent: #1a4f8a; --accent-light: #e8f0fa; --accent-mid: #2d6abf;
-    --gray-100: #f8f9fa; --gray-200: #e9ecef; --gray-300: #dee2e6;
-    --gray-600: #6c757d; --gray-800: #343a40;
-    --shadow: 0 2px 12px rgba(0,0,0,0.09);
+    --accent: #2d6a2d; --accent-light: #eef5ee; --accent-mid: #3d8a3d; --accent-dark: #1a3e1a;
+    --border: #c8dcc8;
+    --gray-100: #f4f7f4; --gray-200: #e4ede4; --gray-300: #c8dcc8;
+    --gray-600: #7a9a7a; --gray-800: #1a2e1a;
+    --shadow: 0 1px 6px rgba(45,106,45,0.10);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f4fa; color: var(--gray-800); }
+  body { font-family: 'Inter', 'Segoe UI', sans-serif; background: #f4f7f4; color: var(--gray-800); }
+
+  /* ---- Portal-style page header ---- */
+  .page-head { text-align: center; padding: 30px 20px 4px; }
+  .page-head .logo { width: 44px; height: 44px; background: var(--accent); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700;
+    color: #fff; margin: 0 auto 14px; letter-spacing: -0.5px; }
+  .page-head .company { font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+    color: #5a8a5a; margin-bottom: 4px; }
+  .page-head h1 { font-size: 20px; font-weight: 700; color: #1a2e1a; margin-bottom: 4px; letter-spacing: -0.3px; }
+  .page-head .subtitle { font-size: 12.5px; color: #7a9a7a; }
+  .page-head .divider { width: 40px; height: 2px; background: var(--accent); margin: 18px auto 0; border-radius: 2px; }
+
+  /* ---- Context bar: shows loaded file + active sheet ---- */
+  .context-bar { display: none; align-items: center; gap: 8px; justify-content: center;
+    font-size: 12px; color: #5a8a5a; font-weight: 600; padding: 10px 16px 0; flex-wrap: wrap; }
+  .context-bar .ctx-pill { background: #fff; border: 1.5px solid var(--border); border-radius: 20px;
+    padding: 4px 14px; color: var(--accent-dark); }
+  .context-bar .ctx-pill b { color: var(--accent); }
 
   .app-body { max-width: 1200px; margin: 0 auto; padding: 20px 20px 60px; display: flex; flex-direction: column; gap: 20px; }
 
-  .card { background: white; border-radius: 8px; box-shadow: var(--shadow); overflow: hidden; }
-  .card-header { background: var(--accent-light); border-bottom: 2px solid var(--accent); padding: 12px 20px; display: flex; align-items: center; gap: 10px; }
+  .card { background: white; border-radius: 10px; border: 1.5px solid var(--border); box-shadow: var(--shadow); overflow: hidden; }
+  .card-header { background: var(--accent-light); border-bottom: 1.5px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 10px; }
   .card-header .step-num { background: var(--accent); color: white; border-radius: 50%; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
   .card-header h2 { font-size: 15px; font-weight: 700; color: var(--accent); }
   .card-body { padding: 20px; }
@@ -30,7 +50,7 @@
   .upload-zone strong { color: var(--accent); }
   #fileInput { display: none; }
 
-  .file-status { display: flex; align-items: center; gap: 10px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 6px; padding: 10px 16px; margin-top: 12px; font-size: 13px; color: #155724; font-weight: 600; }
+  .file-status { display: flex; align-items: center; gap: 10px; background: #eaf4ea; border: 1px solid #b8d8b8; border-radius: 6px; padding: 10px 16px; margin-top: 12px; font-size: 13px; color: #1a5c1a; font-weight: 600; }
   .sheet-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .chip { background: var(--accent-light); border: 1px solid var(--accent-mid); color: var(--accent); border-radius: 20px; padding: 4px 14px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
   .chip:hover, .chip.active { background: var(--accent); color: white; }
@@ -39,37 +59,47 @@
   .form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 180px; }
   label { font-size: 12px; font-weight: 700; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.5px; }
   select, input[type="text"] { border: 1px solid var(--gray-300); border-radius: 6px; padding: 9px 12px; font-size: 14px; background: white; outline: none; width: 100%; }
-  select:focus, input[type="text"]:focus { border-color: var(--accent-mid); box-shadow: 0 0 0 3px rgba(45,106,191,0.12); }
+  select:focus, input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(45,106,45,0.12); }
 
   .btn { padding: 9px 18px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; transition: all 0.15s; white-space: nowrap; }
   .btn-primary { background: var(--accent); color: white; }
   .btn-primary:hover { background: var(--accent-mid); }
-  .btn-success { background: #28a745; color: white; }
-  .btn-success:hover { background: #218838; }
-  .btn-warning { background: #ffc107; color: #333; }
-  .btn-warning:hover { background: #e0a800; }
+  .btn-success { background: #1a7a3a; color: white; }
+  .btn-success:hover { background: #156630; }
+  .btn-warning { background: #e8a020; color: #fff; }
+  .btn-warning:hover { background: #c8881a; }
   .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 
   .empty-state { text-align: center; padding: 32px 20px; color: var(--gray-600); }
   .empty-state .empty-icon { font-size: 40px; margin-bottom: 10px; }
   .empty-state p { font-size: 14px; }
   .alert { border-radius: 6px; padding: 10px 16px; font-size: 13px; font-weight: 600; margin-top: 12px; }
-  .alert-info { background: #cce5ff; color: #004085; border: 1px solid #b8daff; }
+  .alert-info { background: #eaf4ea; color: #1a5c1a; border: 1px solid #b8d8b8; }
   .alert-danger { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+  /* ---- Data validation panel ---- */
+  .validation-panel { margin-top: 12px; border: 1.5px solid #e8c88a; border-radius: 8px; background: #fdf8ee; overflow: hidden; }
+  .validation-head { padding: 10px 16px; font-size: 13px; font-weight: 700; color: #8a6210;
+    display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+  .validation-head .v-count { background: #e8a020; color: #fff; border-radius: 12px; padding: 1px 10px; font-size: 11.5px; }
+  .validation-list { max-height: 220px; overflow-y: auto; border-top: 1px solid #e8dcc0; padding: 8px 16px; }
+  .validation-list li { font-size: 12.5px; color: #6a5210; padding: 3px 0; list-style: none; }
+  .validation-ok { margin-top: 12px; border: 1.5px solid #b8d8b8; border-radius: 8px; background: #eaf4ea;
+    padding: 10px 16px; font-size: 13px; font-weight: 600; color: #1a5c1a; }
   .hidden { display: none !important; }
   .center { text-align: center; }
 
   /* ---- Individual report (screen preview) ---- */
   .report-preview-wrap { overflow-x: auto; margin-top: 16px; border: 1px solid var(--gray-200); border-radius: 6px; }
-  .ot-report { width: 100%; min-width: 660px; font-family: Arial, sans-serif; font-size: 11px; border-collapse: collapse; }
-  .ot-report .rep-title { text-align: center; font-weight: 800; font-size: 14px; padding: 6px 4px 2px; border: none; }
-  .ot-report .rep-sub   { text-align: center; font-size: 11px; padding: 1px 4px; border: none; }
-  .ot-report .rep-doc   { text-align: center; font-weight: 800; font-size: 13px; padding: 4px; border-bottom: 2px solid #000; border-left: none; border-right: none; border-top: none; }
+  .ot-report { width: 100%; min-width: 660px; font-family: Arial, sans-serif; font-size: 15px; border-collapse: collapse; }
+  .ot-report .rep-title { text-align: center; font-weight: 800; font-size: 15px; padding: 6px 4px 2px; border: none; }
+  .ot-report .rep-sub   { text-align: center; font-size: 12px; padding: 1px 4px; border: none; }
+  .ot-report .rep-doc   { text-align: center; font-weight: 800; font-size: 14px; padding: 4px; border-bottom: 2px solid #000; border-left: none; border-right: none; border-top: none; }
   .ot-report td         { border: 1px solid #888; padding: 4px 7px; vertical-align: middle; line-height: 1.4; color: #111; }
-  .ot-report .hdr-cell  { background: #dce6f1; font-weight: 700; font-size: 11px; color: #000; }
-  .ot-report .total-row td       { background: #e8e8e8; font-weight: 800; font-size: 12px; color: #000; }
-  .ot-report .grand-total-row td { background: #dce6f1; font-weight: 900; font-size: 13px; color: #000; }
-  .ot-report .sig-row td         { border: none; padding-top: 30px; }
+  .ot-report .hdr-cell  { background: #dce6f1; font-weight: 700; font-size: 12px; color: #000; }
+  .ot-report .total-row td       { background: #e8e8e8; font-weight: 800; font-size: 13px; color: #000; }
+  .ot-report .grand-total-row td { background: #dce6f1; font-weight: 900; font-size: 14px; color: #000; }
+  .ot-report .sig-row td         { border: none; padding-top: 18px; }
 
   /* ---- OT Summary matrix (screen) ---- */
   .summary-wrap { overflow-x: auto; margin-top: 16px; }
@@ -81,7 +111,7 @@
   .ot-summary-table th.col-tot  { background: #c5d9f1; min-width: 52px; }
   .ot-summary-table td { border: 1px solid #bbb; padding: 2px 4px; text-align: center; font-size: 9.5px; white-space: nowrap; }
   .ot-summary-table td.td-name { text-align: left; padding-left: 6px; }
-  .ot-summary-table td.td-has-ot { color: #1a4f8a; font-weight: 700; }
+  .ot-summary-table td.td-has-ot { color: #2d6a2d; font-weight: 700; }
   .ot-summary-table .grand-total-row td { background: #dce6f1; font-weight: 800; }
   .ot-summary-table .sum-sig-row td { border: none; padding-top: 18px; font-size: 11px; }
 
@@ -103,6 +133,9 @@
       background: white !important; overflow: visible !important;
     }
     .app-body { display: block !important; padding: 0 !important; margin: 0 !important; gap: 0 !important; }
+
+    /* Hide the page header and context bar during print */
+    .page-head, .context-bar { display: none !important; }
 
     /* Hide all cards except the one being printed */
     .app-body > .card:not(.print-active) { display: none !important; }
@@ -129,20 +162,27 @@
     }
     .ot-report tr { page-break-inside: avoid !important; break-inside: avoid !important; }
 
-    /* Print typography — dark, crisp, readable */
+    /* Print typography — dark, crisp, readable.
+       Deliberately NOT overriding font-size/padding here: printIndividualReport()
+       measures the table's on-screen (un-printed) height to compute the zoom that
+       fits it on one A4 page. If print used different sizes than what was measured,
+       the real printed height would differ from the measurement — every row's worth
+       of size difference multiplies by row count, which is exactly what caused
+       longer reports (17-19+ rows) to spill onto a second page. Screen and print
+       sizes must stay identical; the JS zoom is the only thing allowed to scale it. */
     .ot-report td { color: #000 !important; border: 1px solid #444 !important; }
-    .ot-report .rep-title { font-size: 15pt !important; font-weight: 900 !important; color: #000 !important; }
-    .ot-report .rep-sub   { font-size: 11pt !important; color: #000 !important; }
-    .ot-report .rep-doc   { font-size: 14pt !important; font-weight: 900 !important; color: #000 !important; border-bottom: 2.5px solid #000 !important; }
-    .ot-report .hdr-cell  { font-weight: 800 !important; color: #000 !important; font-size: 10pt !important; }
+    .ot-report .rep-title { font-weight: 900 !important; color: #000 !important; }
+    .ot-report .rep-sub   { color: #000 !important; }
+    .ot-report .rep-doc   { font-weight: 900 !important; color: #000 !important; border-bottom: 2.5px solid #000 !important; }
+    .ot-report .hdr-cell  { font-weight: 800 !important; color: #000 !important; }
 
-    /* Total rows — visibly larger and bolder than data rows */
-    .ot-report .total-row td       { font-size: 12pt !important; font-weight: 900 !important; color: #000 !important; padding: 6px 8px !important; }
-    .ot-report .grand-total-row td { font-size: 13pt !important; font-weight: 900 !important; color: #000 !important; padding: 7px 8px !important; }
+    /* Total rows — bolder than data rows (size matches screen, see note above) */
+    .ot-report .total-row td       { font-weight: 900 !important; color: #000 !important; }
+    .ot-report .grand-total-row td { font-weight: 900 !important; color: #000 !important; }
 
     /* Signature section — generous space for handwritten signatures */
-    .ot-report .sig-row td { border: none !important; padding-top: 50px !important; }
-    .ot-report .sig-row table td { font-size: 11pt !important; font-weight: 700 !important; color: #000 !important; border: none !important; }
+    .ot-report .sig-row td { border: none !important; }
+    .ot-report .sig-row table td { font-weight: 700 !important; color: #000 !important; border: none !important; }
 
     /* Force background colours to print */
     .ot-report .hdr-cell,
@@ -155,8 +195,8 @@
     /* Keep signature on same page as report */
     .ot-report .sig-row { page-break-inside: avoid !important; break-inside: avoid !important; }
 
-    /* Summary table */
-    .ot-summary-table { width: 100% !important; min-width: unset !important; font-size: 7pt !important; }
+    /* Summary table — no forced font size; JS zoom scales it to fill the page */
+    .ot-summary-table { min-width: unset !important; }
     .ot-summary-table td, .ot-summary-table th {
       -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
       border: 1px solid #555 !important;
@@ -169,6 +209,22 @@
 </style>
 </head>
 <body>
+
+<!-- Portal-style header -->
+<div class="page-head">
+  <div class="logo">AB</div>
+  <p class="company">Al Baker Group · Al Baironi</p>
+  <h1>OT Report Builder</h1>
+  <p class="subtitle">Monthly overtime sheets &amp; summary matrix</p>
+  <div class="divider"></div>
+</div>
+
+<!-- Context bar: always shows which file + sheet is currently loaded -->
+<div class="context-bar" id="contextBar">
+  <span class="ctx-pill">📄 File: <b id="ctxFile">—</b></span>
+  <span class="ctx-pill">🗓️ Sheet: <b id="ctxSheet">—</b></span>
+</div>
+
 <div class="app-body">
 
   <!-- STEP 1: UPLOAD -->
@@ -185,6 +241,16 @@
       <div id="sheetChipsWrap" class="hidden">
         <div style="margin-top:12px;font-size:12px;font-weight:700;color:var(--gray-600);text-transform:uppercase;letter-spacing:.5px;">Month Sheets — Click to Select:</div>
         <div class="sheet-chips" id="sheetChips"></div>
+      </div>
+
+      <!-- Data validation results — populated after each sheet load -->
+      <div id="validationOk" class="validation-ok hidden">✅ Data check passed — no issues found in this sheet.</div>
+      <div id="validationPanel" class="validation-panel hidden">
+        <div class="validation-head" onclick="document.getElementById('validationList').classList.toggle('hidden')">
+          ⚠️ Data warnings <span class="v-count" id="validationCount">0</span>
+          <span style="margin-left:auto;font-weight:500;font-size:11px;color:#a08030;">click to expand/collapse</span>
+        </div>
+        <ul class="validation-list hidden" id="validationList"></ul>
       </div>
     </div>
   </div>
@@ -221,7 +287,18 @@
         <div class="btn-row">
           <button class="btn btn-success" onclick="exportIndividualToExcel()">⬇️ Export to Excel</button>
           <button class="btn btn-warning" onclick="printIndividualReport()">🖨️ Print / Save as PDF</button>
-          <button class="btn btn-primary" onclick="printAllIndividualReports()">🖨️ Print All Employees</button>
+        </div>
+        <div class="btn-row" style="align-items:center;">
+          <div class="form-group" style="flex:0 0 190px;">
+            <label>Company Scope (for batch)</label>
+            <select id="companyScope">
+              <option value="all">All Employees</option>
+              <option value="albaker">Al Baker Only</option>
+              <option value="albaironi">Al Baironi Only</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" style="margin-top:18px;" onclick="printAllIndividualReports()">🖨️ Print All Reports</button>
+          <button class="btn btn-primary" style="margin-top:18px;" onclick="exportAllToWorkbook()">⬇️ Export All (one file, tab per employee)</button>
         </div>
         <div class="report-preview-wrap" id="reportPreviewWrap"></div>
       </div>
@@ -235,8 +312,12 @@
       <div id="summaryEmpty" class="empty-state"><div class="empty-icon">📊</div><p>Upload a file and select a month sheet to generate the summary.</p></div>
       <div id="summaryContent" class="hidden">
         <div class="btn-row">
-          <button class="btn btn-success" onclick="exportSummaryToExcel()">⬇️ Export to Excel</button>
-          <button class="btn btn-warning" onclick="printSummaryReport()">🖨️ Print Summary</button>
+          <button class="btn btn-success" onclick="exportSummaryToExcel()">⬇️ Export All</button>
+          <button class="btn btn-success" onclick="exportSummaryToExcel('albaker')">⬇️ Export Al Baker</button>
+          <button class="btn btn-success" onclick="exportSummaryToExcel('albaironi')">⬇️ Export Al Baironi</button>
+          <button class="btn btn-warning" onclick="printSummaryReport('all')">🖨️ Print All</button>
+          <button class="btn btn-warning" onclick="printSummaryReport('albaker')">🖨️ Print Al Baker</button>
+          <button class="btn btn-warning" onclick="printSummaryReport('albaironi')">🖨️ Print Al Baironi</button>
         </div>
         <div class="summary-wrap" id="summaryWrap"></div>
       </div>
@@ -258,6 +339,7 @@ var REPORT_TITLE  = "OVERTIME SHEET";
 var SUMMARY_TITLE = "OVERTIME SUMMARY AL BAIRONI";
 var DEPT_DEFAULT  = "S&D";
 var FRIDAY_DAY    = "Friday";
+var REPORT_ZOOM_CAP = 1.8; // max print zoom for individual reports — lets short reports (few rows) scale UP to fill the page, without letting a 1-2 row report blow up to absurd font sizes
 
 // Column indices in master sheet (0-based, after header row)
 // S.N. | Date | Day | Emp# | Name | Dept | Job Title | OT Starts | OT Ends | Total | Shift Start | Shift End | Remarks
@@ -267,7 +349,7 @@ var COL_OT_FROM=7, COL_OT_TO=8, COL_TOTAL=9, COL_REMARKS=12;
 // ============================================================
 // APP STATE
 // ============================================================
-var workbook=null, allSheets=[], activeSheetName="";
+var workbook=null, allSheets=[], activeSheetName="", loadedFileName="";
 var masterData=[], employeeList=[], currentReport=null;
 
 // ============================================================
@@ -291,6 +373,11 @@ function readExcelFile(file) {
     allSheets = workbook.SheetNames;
     document.getElementById("fileStatusText").textContent = "✓ Loaded: " + file.name + " — " + allSheets.length + " sheet(s) found";
     document.getElementById("fileStatus").classList.remove("hidden");
+    // Update context bar with loaded file name
+    loadedFileName = file.name;
+    document.getElementById("ctxFile").textContent = file.name;
+    document.getElementById("ctxSheet").textContent = "—";
+    document.getElementById("contextBar").style.display = "flex";
     buildSheetChips();
   };
   reader.readAsArrayBuffer(file);
@@ -342,8 +429,88 @@ function loadSheet(sheetName) {
   employeeList = getEmployeeList();
   populateEmployeeDropdown();
   generateOTSummary();
+  validateMasterData();                       // run data checks on every load
+  document.getElementById("ctxSheet").textContent = sheetName;   // context bar
   document.getElementById("noSheetMsg").classList.add("hidden");
   document.getElementById("employeeControls").classList.remove("hidden");
+}
+
+// ============================================================
+// DATA VALIDATION — flags common problems in the master sheet
+// so they can be fixed before printing/exporting.
+// Checks: missing OT times, Total vs (End-Start) mismatch,
+// duplicate employee+date entries, day-name vs date mismatch.
+// ============================================================
+function validateMasterData() {
+  var warnings = [];
+  var seenEmpDate = {};
+  var dayNames = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+  masterData.forEach(function(row, i) {
+    var line = "Row " + (i + 2) + " (" + row.name + ", " + formatDate(row.date) + "): ";
+
+    // 1. Missing OT times or total
+    if (!row.otFrom) warnings.push(line + "missing OT start time");
+    if (!row.otTo)   warnings.push(line + "missing OT end time");
+    if (!row.total)  warnings.push(line + "missing Total hours");
+
+    // 2. Total vs computed duration mismatch (handles OT crossing midnight)
+    if (row.otFrom && row.otTo && row.total) {
+      var fromM = parseTimeToMinutes(row.otFrom);
+      var toM   = parseTimeToMinutes(row.otTo);
+      var expected = (toM - fromM + 1440) % 1440;   // +24h wrap for overnight OT
+      var actual   = parseTimeToMinutes(row.total);
+      if (Math.abs(expected - actual) > 1) {        // 1-minute tolerance
+        warnings.push(line + "Total is " + minutesToHHMM(actual) +
+          " but OT End − OT Start = " + minutesToHHMM(expected));
+      }
+    }
+
+    // 3. Duplicate entry: same employee, same date
+    var d = parseDateObj(row.date);
+    if (d) {
+      var dupKey = row.empId + "|" + row.name + "|" + d.toDateString();
+      if (seenEmpDate[dupKey]) {
+        warnings.push(line + "duplicate entry — same employee already has OT on this date");
+      }
+      seenEmpDate[dupKey] = true;
+
+      // 4. Day name doesn't match the actual date
+      if (row.day) {
+        var actualDay = dayNames[d.getDay()];
+        if (row.day.toLowerCase().trim() !== actualDay.toLowerCase()) {
+          warnings.push(line + "day says '" + row.day + "' but " + formatDate(row.date) + " is a " + actualDay);
+        }
+      }
+    }
+  });
+
+  // Render results
+  var okBox   = document.getElementById("validationOk");
+  var panel   = document.getElementById("validationPanel");
+  var list    = document.getElementById("validationList");
+  var countEl = document.getElementById("validationCount");
+
+  if (!warnings.length) {
+    okBox.classList.remove("hidden");
+    panel.classList.add("hidden");
+  } else {
+    okBox.classList.add("hidden");
+    panel.classList.remove("hidden");
+    countEl.textContent = warnings.length;
+    list.innerHTML = warnings.map(function(w){ return "<li>• " + w + "</li>"; }).join("");
+  }
+}
+
+// getScopedEmployees: returns employeeList filtered by the batch company scope
+function getScopedEmployees() {
+  var scope = document.getElementById("companyScope").value;
+  return employeeList.filter(function(emp) {
+    var idL = emp.id.toLowerCase();
+    if (scope === "albaker")   return idL.indexOf("al baker") !== -1;
+    if (scope === "albaironi") return idL.indexOf("al baker") === -1;
+    return true;
+  });
 }
 
 function getEmployeeList() {
@@ -396,14 +563,24 @@ function buildIndividualReportHTML(emp, period, rows) {
   });
 
   var h = '<table class="ot-report">';
+  h += '<colgroup>'
+     + '<col style="width:5%;">'
+     + '<col style="width:13%;">'
+     + '<col style="width:9%;">'
+     + '<col style="width:9%;">'
+     + '<col style="width:9%;">'
+     + '<col style="width:11%;">'
+     + '<col style="width:11%;">'
+     + '<col style="width:33%;">'
+     + '</colgroup>';
   h += '<tr><td colspan="8" class="rep-title" style="border:none;">'+COMPANY_LINE1+'</td></tr>';
   h += '<tr><td colspan="8" class="rep-sub"   style="border:none;">'+COMPANY_LINE2+'</td></tr>';
   h += '<tr><td colspan="8" style="border:none;padding:2px;"></td></tr>';
   h += '<tr><td colspan="8" class="rep-doc">'+REPORT_TITLE+'</td></tr>';
-  h += '<tr><td class="hdr-cell">NAME</td><td colspan="4" style="font-weight:700;">'+emp.name+'</td><td class="hdr-cell">Emp. No.</td><td colspan="2" style="font-weight:700;text-align:center;">'+emp.id+'</td></tr>';
-  h += '<tr><td class="hdr-cell">JOB TITLE</td><td colspan="7">'+emp.jobTitle+'</td></tr>';
-  h += '<tr><td class="hdr-cell">DEPT./DIV.</td><td colspan="7">'+emp.dept+'</td></tr>';
-  h += '<tr><td class="hdr-cell">PERIOD</td><td colspan="7">'+period+'</td></tr>';
+  h += '<tr><td class="hdr-cell">NAME</td><td colspan="4" style="font-weight:700;font-size:14px;">'+emp.name+'</td><td class="hdr-cell">Emp. No.</td><td colspan="2" style="font-weight:700;text-align:center;font-size:14px;">'+emp.id+'</td></tr>';
+  h += '<tr><td class="hdr-cell">JOB TITLE</td><td colspan="7" style="font-size:14px;">'+emp.jobTitle+'</td></tr>';
+  h += '<tr><td class="hdr-cell">DEPT./DIV.</td><td colspan="7" style="font-size:14px;">'+emp.dept+'</td></tr>';
+  h += '<tr><td class="hdr-cell">PERIOD</td><td colspan="7" style="font-size:14px;">'+period+'</td></tr>';
   h += '<tr><td colspan="8" style="border:none;padding:3px;"></td></tr>';
   h += '<tr><td class="hdr-cell center" rowspan="2">S.No.</td><td class="hdr-cell center" rowspan="2">DATE</td><td class="hdr-cell center" rowspan="2">DAY</td><td class="hdr-cell center" colspan="2">TIME</td><td class="hdr-cell center" colspan="2">TOTAL HOURS</td><td class="hdr-cell center" rowspan="2">REASON FOR OVERTIME</td></tr>';
   h += '<tr><td class="hdr-cell center">FROM</td><td class="hdr-cell center">TO</td><td class="hdr-cell center">Normal Day</td><td class="hdr-cell center">Friday / Holiday</td></tr>';
@@ -416,8 +593,8 @@ function buildIndividualReportHTML(emp, period, rows) {
     h += '<td class="center">'+row.day+'</td>';
     h += '<td class="center">'+formatTime(row.otFrom)+'</td>';
     h += '<td class="center">'+formatTime(row.otTo)+'</td>';
-    h+='<td class="center">'+(isFri?"":minutesToHHMM(parseTimeToMinutes(row.total)))+'</td>';
-    h+='<td class="center">'+(isFri?minutesToHHMM(parseTimeToMinutes(row.total)):"")+'</td>';
+    h += '<td class="center">'+(isFri?"":minutesToHHMM(parseTimeToMinutes(row.total)))+'</td>';
+    h += '<td class="center">'+(isFri?minutesToHHMM(parseTimeToMinutes(row.total)):"")+'</td>';
     h += '<td>'+row.remarks+'</td></tr>';
   });
 
@@ -425,13 +602,13 @@ function buildIndividualReportHTML(emp, period, rows) {
   h += '<tr class="grand-total-row"><td colspan="5" class="hdr-cell">GRAND TOTAL</td><td colspan="2" class="center hdr-cell">'+minutesToHHMM(totalNormal+totalFriday)+'</td><td></td></tr>';
 
   // Signature section — 3 fields with generous space
-  h += '<tr class="sig-row"><td colspan="8" style="border:none;padding-top:30px;">';
+  h += '<tr class="sig-row"><td colspan="8" style="border:none;padding-top:10px;">';
   h += '<table style="width:100%;border-collapse:collapse;"><tr>';
-  h += '<td style="border:none;width:33%;text-align:center;border-bottom:1.5px solid #000;padding-bottom:4px;">&nbsp;</td>';
+  h += '<td style="border:none;width:33%;text-align:center;border-bottom:1.5px solid #000;padding-bottom:34px;">&nbsp;</td>';
   h += '<td style="border:none;width:4%;"></td>';
-  h += '<td style="border:none;width:33%;text-align:center;border-bottom:1.5px solid #000;padding-bottom:4px;">&nbsp;</td>';
+  h += '<td style="border:none;width:33%;text-align:center;border-bottom:1.5px solid #000;padding-bottom:34px;">&nbsp;</td>';
   h += '<td style="border:none;width:4%;"></td>';
-  h += '<td style="border:none;width:33%;text-align:center;border-bottom:1.5px solid #000;padding-bottom:4px;">&nbsp;</td>';
+  h += '<td style="border:none;width:33%;text-align:center;border-bottom:1.5px solid #000;padding-bottom:34px;">&nbsp;</td>';
   h += '</tr><tr>';
   h += '<td style="border:none;text-align:center;font-weight:700;padding-top:6px;">Signed By</td>';
   h += '<td style="border:none;"></td>';
@@ -447,16 +624,24 @@ function buildIndividualReportHTML(emp, period, rows) {
 // PRINT — INDIVIDUAL (auto-scale to fill exactly one A4 page)
 // ============================================================
 function printIndividualReport() {
-  // A4 portrait printable area in pixels at 96dpi after 8mm margins:
-  // width  = (210mm - 16mm) * 96/25.4 ≈ 731px
-  // height = (297mm - 16mm) * 96/25.4 ≈ 1062px
-  var PAGE_W = 731;
-  var PAGE_H = 1062;
+  // A4 portrait at 96dpi: 210x297mm ≈ 794x1123px.
+  // @page margin is 0; the 8mm card-body padding (.print-active .card-body) eats
+  // into the printable area on every side (8mm ≈ 30px each → 60px total per axis).
+  // CARD_PAD is set a little larger than 8mm to leave a safety buffer so the
+  // longest employee reports (most rows) still fit on a single page.
+  var CARD_PAD = 12 * 96 / 25.4;            // ≈ 45px per side
+  var PAGE_W = 794 - CARD_PAD * 2;          // usable width  ≈ 704px
+  var PAGE_H = 1123 - CARD_PAD * 2;         // usable height ≈ 1033px
 
   var wrap  = document.getElementById("reportPreviewWrap");
   var table = wrap.querySelector(".ot-report");
 
-  // Reset any previous zoom so we measure the natural size
+  // Apply print-active FIRST so the table is measured at its real A4 width,
+  // not the wide screen width (otherwise it reflows taller after zoom → 2 pages).
+  clearPrintActive();
+  document.getElementById("cardReport").classList.add("print-active");
+
+  // Reset any previous zoom so we measure the natural (un-zoomed) size
   wrap.style.zoom = "";
 
   var naturalW = table.offsetWidth;
@@ -467,8 +652,12 @@ function printIndividualReport() {
   var zoomH = PAGE_H / naturalH;
   var zoom  = Math.min(zoomW, zoomH);  // use the smaller — fits both dimensions
 
-  // Cap zoom at 1.0 (never enlarge beyond natural size, only shrink if needed)
-  zoom = Math.min(zoom, 1.0);
+  // Scale UP for short reports (few rows) so they fill the page instead of
+  // leaving blank space at the bottom, and scale DOWN for long ones so they
+  // still fit on a single page. REPORT_ZOOM_CAP stops very short reports
+  // (1-2 rows) from blowing up to unreadably huge text. A 0.96 safety factor
+  // keeps the table just off the physical page edge.
+  zoom = Math.min(zoom, REPORT_ZOOM_CAP) * 0.96;
 
   // Apply zoom — CSS zoom scales the element and its surroundings correctly for print
   wrap.style.zoom = zoom;
@@ -476,9 +665,6 @@ function printIndividualReport() {
   // Inject @page rule for portrait A4, zero margins (8mm handled by card-body padding)
   document.getElementById("printPageStyle").textContent =
     "@media print { @page { size: A4 portrait; margin: 0; } }";
-
-  clearPrintActive();
-  document.getElementById("cardReport").classList.add("print-active");
 
   window.print();
 
@@ -492,13 +678,33 @@ function printIndividualReport() {
 // ============================================================
 // PRINT — OT SUMMARY (landscape A4)
 // ============================================================
-function printSummaryReport() {
+function printSummaryReport(filter) {
+  // filter: 'all' | 'albaker' | 'albaironi'
+  var savedHTML = document.getElementById("summaryWrap").innerHTML;
+  buildSummaryHTML(filter);  // render the correct filtered view
+
+  // Auto-zoom: fit the summary matrix on one A4 landscape page.
+  // Usable area at 96dpi with 6mm margins: (297-12)mm x (210-12)mm ≈ 1077 x 748 px
+  var SUM_W = 1077, SUM_H = 748;
+  var wrap  = document.getElementById("summaryWrap");
+  var table = wrap.querySelector(".ot-summary-table");
+  wrap.style.zoom = "";
+  if (table) {
+    // No upper cap — scale UP or down so the table fills the full page
+    var z = Math.min(SUM_W / table.offsetWidth, SUM_H / table.offsetHeight);
+    wrap.style.zoom = z;
+  }
+
   document.getElementById("printPageStyle").textContent =
     "@media print { @page { size: A4 landscape; margin: 6mm; } }";
   clearPrintActive();
   document.getElementById("cardSummary").classList.add("print-active");
   window.print();
-  setTimeout(clearPrintActive, 1500);
+  setTimeout(function() {
+    clearPrintActive();
+    wrap.style.zoom = "";
+    document.getElementById("summaryWrap").innerHTML = savedHTML; // restore full view
+  }, 1500);
 }
 
 function clearPrintActive() {
@@ -511,8 +717,9 @@ function clearPrintActive() {
 // After print the container is removed from the DOM.
 // ============================================================
 function printAllIndividualReports() {
-  if (!employeeList.length) {
-    showAlert("No employees loaded. Upload a file and select a sheet first.", "danger");
+  var scoped = getScopedEmployees();
+  if (!scoped.length) {
+    showAlert("No employees found for the selected company scope.", "danger");
     return;
   }
 
@@ -523,7 +730,7 @@ function printAllIndividualReports() {
   var container = document.createElement("div");
   container.id = "printAllContainer";
 
-  employeeList.forEach(function(emp, idx) {
+  scoped.forEach(function(emp, idx) {
     // Get this employee's rows from masterData
     var rows = masterData.filter(function(row) {
       return row.name === emp.name && row.empId === emp.id;
@@ -542,15 +749,16 @@ function printAllIndividualReports() {
 
   document.body.appendChild(container);
 
-  // Measure one report to get a representative zoom
-  var firstTable = container.querySelector(".ot-report");
-  var zoom = 1.0;
-  if (firstTable) {
-    var zW = PAGE_W / firstTable.offsetWidth;
-    var zH = PAGE_H / firstTable.offsetHeight;
-    zoom = Math.min(zW, zH, 1.0);
-  }
-  container.style.zoom = zoom;
+  // Zoom each employee's page individually (not one shared zoom for the
+  // whole batch) — row counts vary per employee, so a short report scales
+  // UP to fill its page and a long one scales down to still fit on one.
+  container.querySelectorAll(".print-all-page").forEach(function(page) {
+    var t = page.querySelector(".ot-report");
+    if (!t) return;
+    var zW = PAGE_W / t.offsetWidth;
+    var zH = PAGE_H / t.offsetHeight;
+    page.style.zoom = Math.min(Math.min(zW, zH), REPORT_ZOOM_CAP) * 0.96;
+  });
 
   // Inject print styles: show only the container, each page-break div = one A4 page
   document.getElementById("printPageStyle").textContent =
@@ -576,6 +784,12 @@ function printAllIndividualReports() {
 // STEP 4 — OT SUMMARY MATRIX
 // ============================================================
 function generateOTSummary() {
+  buildSummaryHTML('all');
+}
+
+// buildSummaryHTML: renders the summary matrix into summaryWrap.
+// alBakerOnly=true filters to employees whose Emp# contains "al baker".
+function buildSummaryHTML(filter) {  // filter: 'all' | 'albaker' | 'albaironi'
   if (!masterData.length) return;
   var allDates = masterData.map(function(r){ return parseDateObj(r.date); }).filter(Boolean);
   allDates.sort(function(a,b){ return a-b; });
@@ -585,6 +799,10 @@ function generateOTSummary() {
 
   var empMap={};
   masterData.forEach(function(row){
+    // Filter by company group
+    var empIdLower = row.empId.toLowerCase();
+    if (filter==='albaker'   && empIdLower.indexOf("al baker")===-1) return;
+    if (filter==='albaironi' && empIdLower.indexOf("al baker")!==-1) return;
     var key=row.empId+"|"+row.name;
     if (!empMap[key]) empMap[key]={empId:row.empId,name:row.name,dayMap:{},total:0};
     var d=parseDateObj(row.date), dayN=d?d.getDate():null, mins=parseTimeToMinutes(row.total);
@@ -593,6 +811,7 @@ function generateOTSummary() {
   });
 
   var empRows=Object.values(empMap).sort(function(a,b){ return a.name.localeCompare(b.name); });
+  if (!empRows.length) { showAlert("No employees found for this filter.","danger"); return; }
   var colTotals={}, grandTotal=0;
   days.forEach(function(d){ colTotals[d]=0; });
   empRows.forEach(function(e){ days.forEach(function(d){ colTotals[d]+=(e.dayMap[d]||0); }); grandTotal+=e.total; });
@@ -602,10 +821,12 @@ function generateOTSummary() {
   var totalCols=daysInMonth+4;
 
   var h='<table class="ot-summary-table">';
-  h+='<tr><td colspan="'+totalCols+'" class="sum-title" style="border:none;">'+SUMMARY_TITLE+'</td></tr>';
+  var tableTitle = filter==='albaker' ? 'OVERTIME SUMMARY AL BAKER' : (filter==='albaironi' ? 'OVERTIME SUMMARY AL BAIRONI' : SUMMARY_TITLE);
+  h+='<tr><td colspan="'+totalCols+'" class="sum-title" style="border:none;">'+tableTitle+'</td></tr>';
   h+='<tr><td colspan="'+totalCols+'" class="sum-month" style="border:none;">Month/Year '+monthLabel+'</td></tr>';
+  var shortMonths=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   h+='<tr><th class="col-sn">S.N</th><th class="col-emp">Emp #</th><th class="col-name">Name</th>';
-  days.forEach(function(d){ h+='<th>'+String(d).padStart(2,"0")+'</th>'; });
+  days.forEach(function(d){ h+='<th>'+d+'-'+shortMonths[month]+'</th>'; });
   h+='<th class="col-tot">Grand Total</th></tr>';
 
   empRows.forEach(function(emp,idx){
@@ -635,18 +856,17 @@ function generateOTSummary() {
 // ============================================================
 // EXPORT — INDIVIDUAL TO EXCEL
 // ============================================================
-function exportIndividualToExcel() {
-  if (!currentReport||!currentReport.length) { showAlert("Generate a report first.","info"); return; }
-  var val=document.getElementById("employeeSelect").value.split("|");
-  var emp={id:val[0],name:val[1],dept:currentReport[0].dept,jobTitle:currentReport[0].jobTitle};
-  var period=getPeriodLabel(currentReport[0].date);
-  var wb=XLSX.utils.book_new(), wsData=[];
+// buildIndividualWs: builds a styled worksheet for one employee.
+// Shared by single export and Export All workbook.
+function buildIndividualWs(emp, rows) {
+  var period = getPeriodLabel(rows[0].date);
+  var wsData = [];
   wsData.push([COMPANY_LINE1]); wsData.push([COMPANY_LINE2]); wsData.push([]); wsData.push([REPORT_TITLE]); wsData.push([]);
   wsData.push(["NAME",emp.name,"","","","Emp. No.","",emp.id]);
   wsData.push(["JOB TITLE",emp.jobTitle]); wsData.push(["DEPT./DIV.",emp.dept]); wsData.push(["PERIOD",period]); wsData.push([]);
   wsData.push(["S.No.","DATE","DAY","FROM","TO","Normal Day","Friday/Holiday","REASON FOR OVERTIME"]);
   var tN=0,tF=0;
-  currentReport.forEach(function(row,idx){
+  rows.forEach(function(row,idx){
     var isFri=row.day&&row.day.toLowerCase()===FRIDAY_DAY.toLowerCase();
     var mins=parseTimeToMinutes(row.total);
     if(isFri) tF+=mins; else tN+=mins;
@@ -659,49 +879,125 @@ function exportIndividualToExcel() {
   wsData.push(["Signed By","","Recommended By","","Approved By"]);
   var ws=XLSX.utils.aoa_to_sheet(wsData);
   ws["!cols"]=[{wch:6},{wch:12},{wch:12},{wch:10},{wch:10},{wch:14},{wch:16},{wch:60}];
-  XLSX.utils.book_append_sheet(wb,ws,"OT Report");
-  XLSX.writeFile(wb,"OT_"+emp.name.replace(/\s+/g,"_")+"_"+activeSheetName+".xlsx");
+
+  // Fonts: Calibri — row 0 title 16 bold, row 3 doc title 14 bold, rows 5-8 emp info 14 bold, rest 12
+  var range = XLSX.utils.decode_range(ws["!ref"]);
+  for (var R = range.s.r; R <= range.e.r; R++) {
+    for (var C = range.s.c; C <= range.e.c; C++) {
+      var addr = XLSX.utils.encode_cell({r:R, c:C});
+      if (!ws[addr]) continue;
+      if (!ws[addr].s) ws[addr].s = {};
+      var sz = 12, bold = false;
+      if (R === 0)              { sz = 16; bold = true; }
+      else if (R === 3)         { sz = 14; bold = true; }
+      else if (R >= 5 && R <= 8){ sz = 14; bold = true; }
+      ws[addr].s.font = { name: "Calibri", sz: sz, bold: bold };
+    }
+  }
+  return ws;
+}
+
+function exportIndividualToExcel() {
+  if (!currentReport||!currentReport.length) { showAlert("Generate a report first.","info"); return; }
+  var val=document.getElementById("employeeSelect").value.split("|");
+  var emp={id:val[0],name:val[1],dept:currentReport[0].dept,jobTitle:currentReport[0].jobTitle};
+  var wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, buildIndividualWs(emp, currentReport), "OT Report");
+  XLSX.writeFile(wb,"OT_"+emp.name.replace(/\s+/g,"_")+"_"+activeSheetName+".xlsx",{cellStyles:true});
+}
+
+// ============================================================
+// EXPORT ALL — one workbook, one tab per employee.
+// Respects the batch Company Scope selector. Sheet names are
+// trimmed to Excel's 31-char limit and made unique.
+// ============================================================
+function exportAllToWorkbook() {
+  var scoped = getScopedEmployees();
+  if (!scoped.length) { showAlert("No employees found for the selected company scope.","danger"); return; }
+
+  var wb = XLSX.utils.book_new();
+  var usedNames = {};
+
+  scoped.forEach(function(emp, idx) {
+    var rows = masterData.filter(function(row){ return row.name===emp.name && row.empId===emp.id; });
+    if (!rows.length) return;
+
+    // Excel sheet names: max 31 chars, no : \\ / ? * [ ]
+    var base = emp.name.replace(/[:\\\/?*\[\]]/g, "").substring(0, 28) || ("Emp" + (idx+1));
+    var name = base, n = 2;
+    while (usedNames[name]) { name = base.substring(0, 25) + " (" + n + ")"; n++; }
+    usedNames[name] = true;
+
+    XLSX.utils.book_append_sheet(wb, buildIndividualWs(emp, rows), name);
+  });
+
+  var scope = document.getElementById("companyScope").value;
+  var sfx = scope==="albaker" ? "AlBaker_" : (scope==="albaironi" ? "AlBaironi_" : "");
+  XLSX.writeFile(wb, "OT_AllReports_" + sfx + activeSheetName + ".xlsx", {cellStyles:true});
 }
 
 // ============================================================
 // EXPORT — SUMMARY TO EXCEL
+// Pass alBakerOnly=true to export only employees whose
+// Emp # contains the text "Al Baker" (case-insensitive).
 // ============================================================
-function exportSummaryToExcel() {
+function exportSummaryToExcel(filter) {  // filter: undefined=all | 'albaker' | 'albaironi'
   if (!masterData.length) { showAlert("No data loaded.","info"); return; }
   var allDates=masterData.map(function(r){ return parseDateObj(r.date); }).filter(Boolean);
   allDates.sort(function(a,b){ return a-b; });
   var ref=allDates[0], year=ref.getFullYear(), month=ref.getMonth();
   var daysInMonth=new Date(year,month+1,0).getDate(), days=[];
   for(var d=1;d<=daysInMonth;d++) days.push(d);
+  var shortMonths=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   var monthNames=["January","February","March","April","May","June","July","August","September","October","November","December"];
   var monthLabel=monthNames[month].toUpperCase()+" "+year;
+
   var empMap={};
   masterData.forEach(function(row){
+    // If filtering, skip employees whose Emp# does not contain "al baker"
+    var empIdLower = row.empId.toLowerCase();
+    if(filter==='albaker'   && empIdLower.indexOf("al baker")===-1) return;
+    if(filter==='albaironi' && empIdLower.indexOf("al baker")!==-1) return;
     var key=row.empId+"|"+row.name;
     if(!empMap[key]) empMap[key]={empId:row.empId,name:row.name,dayMap:{},total:0};
     var d=parseDateObj(row.date),dayN=d?d.getDate():null,mins=parseTimeToMinutes(row.total);
     if(dayN) empMap[key].dayMap[dayN]=(empMap[key].dayMap[dayN]||0)+mins;
     empMap[key].total+=mins;
   });
+
   var empRows=Object.values(empMap).sort(function(a,b){ return a.name.localeCompare(b.name); });
+  if(!empRows.length){ showAlert("No employees found for this filter.","danger"); return; }
+
   var colTotals={},grandTotal=0;
   days.forEach(function(d){ colTotals[d]=0; });
   empRows.forEach(function(e){ days.forEach(function(d){ colTotals[d]+=(e.dayMap[d]||0); }); grandTotal+=e.total; });
+
   var wb=XLSX.utils.book_new(), wsData=[];
-  wsData.push([SUMMARY_TITLE]); wsData.push(["Month/Year "+monthLabel]);
-  var hdr=["S.N","Emp #","Name"]; days.forEach(function(d){ hdr.push(String(d).padStart(2,"0")); }); hdr.push("Grand Total");
+  var titleSuffix = filter==='albaker' ? ' AL BAKER' : (filter==='albaironi' ? ' AL BAIRONI' : '');
+  wsData.push([SUMMARY_TITLE + (titleSuffix ? ' —' + titleSuffix : '')]);
+  wsData.push(["Month/Year "+monthLabel]);
+  var hdr=["S.N","Emp #","Name"];
+  days.forEach(function(d){ hdr.push(d+"-"+shortMonths[month]); });
+  hdr.push("Grand Total");
   wsData.push(hdr);
+
   empRows.forEach(function(emp,idx){
     var row=[idx+1,emp.empId,emp.name];
     days.forEach(function(d){ row.push((emp.dayMap[d]||0)>0?minutesToHHMM(emp.dayMap[d]):""); });
     row.push(minutesToHHMM(emp.total)); wsData.push(row);
   });
-  var tot=["","Grand Total",""]; days.forEach(function(d){ tot.push(colTotals[d]>0?minutesToHHMM(colTotals[d]):""); }); tot.push(minutesToHHMM(grandTotal)); wsData.push(tot);
+
+  var tot=["","Grand Total",""];
+  days.forEach(function(d){ tot.push(colTotals[d]>0?minutesToHHMM(colTotals[d]):""); });
+  tot.push(minutesToHHMM(grandTotal)); wsData.push(tot);
   wsData.push([]); wsData.push(["","","RECOMMENDED BY: ______________________","","","","","","","APPROVED BY: ______________________"]);
+
   var ws=XLSX.utils.aoa_to_sheet(wsData);
-  var cols=[{wch:4},{wch:8},{wch:22}]; days.forEach(function(){ cols.push({wch:5.5}); }); cols.push({wch:11}); ws["!cols"]=cols;
+  var cols=[{wch:4},{wch:8},{wch:22}]; days.forEach(function(){ cols.push({wch:7}); }); cols.push({wch:11}); ws["!cols"]=cols;
   XLSX.utils.book_append_sheet(wb,ws,"OT Summary");
-  XLSX.writeFile(wb,"OT_Summary_"+activeSheetName+".xlsx");
+  var fSuffix = filter==='albaker' ? 'AlBaker_' : (filter==='albaironi' ? 'AlBaironi_' : '');
+  var fileName="OT_Summary_"+fSuffix+activeSheetName+".xlsx";
+  XLSX.writeFile(wb,fileName);
 }
 
 // ============================================================
